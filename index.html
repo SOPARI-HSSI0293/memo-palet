@@ -338,8 +338,8 @@ function printMemo(id) {
   const r = DB.find(x => x.id === id); if (!r) return Swal.fire('Error', 'Data tidak ditemukan.', 'error');
   const sharp = /sharp/i.test(r.customer || '');   // tabel return & panduan skid hanya untuk SHARP
   const rows = SIZES.concat(['']).map((s, i) => `<tr><td class="c">${s ? i + 1 : ''}</td><td>${s}</td>${'<td></td>'.repeat(14)}<td></td><td class="k"></td></tr>`).join('');
+  const skidBlock = `<img src="${SKID_URI}" style="display:block;width:${sharp ? 62 : 90}%;margin:4px auto 0">`;   // panduan skid: semua customer
   const sharpBlock = !sharp ? '' : `
-    <img src="${SKID_URI}" style="display:block;width:62%;margin:4px auto 0">
     <table class="dt"><tr><th colspan="18" class="tt">DATA RETURN PALLET DARI SHARP</th></tr>
     <tr><th>NO</th><th>SIZE</th><th colspan="14">ISI NOMER PALLET BERDASARKAN SIZE</th><th>QTY</th><th>KETERANGAN</th></tr>${rows}
     <tr><td colspan="16" style="text-align:right;font-weight:bold">TOTAL</td><td></td><td></td></tr></table>
@@ -379,7 +379,7 @@ function printMemo(id) {
   <p>Diberikan kuasa oleh Hanwa Steel Service Indonesia, PT untuk mengambil pallet milik Hanwa Steel Service Indonesia, PT yang berada di Warehousing <b>${esc(r.customer)}</b>. Mohon dibantu agar proses pengambilan barang tersebut dapat berjalan dengan lancar dan cepat.</p>
   <p>Atas perhatian dan kerjasamanya kami ucapkan Terima kasih.</p>
   <p style="text-align:right;margin-right:40px;margin-top:10px">Hormat Kami,<br><br>( PPC Dept. )</p>
-  ${sharpBlock}
+  ${skidBlock}${sharpBlock}
   <div class="bt">${signBlock}<div class="ft"><span>Print @ ${printed}</span><span>mphssi©sopari-2026</span></div></div></div></body></html>`;
   const w = window.open('', '_blank'); w.document.open(); w.document.write(html); w.document.close();
 }
