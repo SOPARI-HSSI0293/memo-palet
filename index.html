@@ -339,41 +339,48 @@ function printMemo(id) {
   const sharp = /sharp/i.test(r.customer || '');   // tabel return & panduan skid hanya untuk SHARP
   const rows = SIZES.concat(['']).map((s, i) => `<tr><td class="c">${s ? i + 1 : ''}</td><td>${s}</td>${'<td></td>'.repeat(14)}<td></td><td class="k"></td></tr>`).join('');
   const sharpBlock = !sharp ? '' : `
-    <img src="${SKID_URI}" style="display:block;width:72%;margin:4px auto 0">
+    <img src="${SKID_URI}" style="display:block;width:62%;margin:4px auto 0">
     <table class="dt"><tr><th colspan="18" class="tt">DATA RETURN PALLET DARI SHARP</th></tr>
     <tr><th>NO</th><th>SIZE</th><th colspan="14">ISI NOMER PALLET BERDASARKAN SIZE</th><th>QTY</th><th>KETERANGAN</th></tr>${rows}
     <tr><td colspan="16" style="text-align:right;font-weight:bold">TOTAL</td><td></td><td></td></tr></table>
     <div class="note"><b>Note :</b><br>Data return ini digunakan sebagai acuan untuk data pengembalian pallet dari sharp ke hanwa.<br>Jika menemukan pallet dengan nomer yang tidak jelas mohon tulis diketerangan.<br>Mohon kerjasamanya untuk ditulis sesuai actual pallet yang kembali dari sharp.</div>
+`;
+  const signBlock = !sharp ? '' : `
     <div class="sg"><table><tr><th>(PIC SHARP)</th></tr><tr><td class="b"></td></tr><tr><td class="n">(&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)</td></tr></table>
     <div class="bx">LENGKAPI TTD DAN NAMA DARI PIHAK PIC SHARP &amp; DRIVER</div>
     <table><tr><th>DRIVER</th></tr><tr><td class="b"></td></tr><tr><td class="n">(&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)</td></tr></table></div>`;
+  const nw = new Date(), p2 = n => String(n).padStart(2, '0');
+  const printed = p2(nw.getDate()) + '/' + p2(nw.getMonth() + 1) + '/' + nw.getFullYear() + ' ' + p2(nw.getHours()) + ':' + p2(nw.getMinutes());
   const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Memo ${esc(r.id)}</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"><\/script>
   <style>@page{size:A4;margin:8mm 12mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   body{font-family:Arial,sans-serif;font-size:10.5pt;color:#000;margin:0}
   .wm{position:fixed;left:50%;top:60mm;width:150mm;transform:translateX(-50%);opacity:.1;z-index:-1}
-  h2{text-align:center;text-decoration:underline;font-size:12pt;margin:0 0 8px}
-  .hd{display:flex;justify-content:space-between;align-items:flex-start}.qb{text-align:center;font-size:7pt;line-height:1.1}.qb img{display:block}
+  h2{text-align:center;text-decoration:underline;font-size:12pt;margin:14px 0 22px}
+  .pg{position:relative;display:flex;flex-direction:column;height:279mm}.mid{position:absolute;top:0;right:0;font-size:8pt}
+  .bt{margin-top:auto}.ft{display:flex;justify-content:space-between;font-size:7pt;border-top:1px solid #000;padding-top:3px;margin-top:6px}
+  .hd{display:flex;justify-content:space-between;align-items:flex-start}.qb{text-align:center}.qb img{display:block}
   td.l{width:115px}td.s{width:12px}p{margin:5px 0;line-height:1.4;text-align:justify}
   .tr{border-collapse:collapse;width:100%;margin:6px 0}.tr th,.tr td{border:1px solid #000;padding:4px 8px;text-align:center}.tr th{background:#dbeafe;font-size:10pt}.tr td{font-weight:bold}
-  .dt{width:100%;border-collapse:collapse;margin-top:6px;font-size:6.5pt}.dt td,.dt th{border:1px solid #000;height:11px;padding:0 2px}
+  .dt{width:100%;border-collapse:collapse;margin-top:6px;font-size:6.5pt}.dt td,.dt th{border:1px solid #000;height:19px;padding:0 2px}
   .dt th{background:#dbeafe}.dt .tt{background:#d9f2d0;font-size:8pt;letter-spacing:2px}.c{text-align:center}.k{width:70px}
   .note{font-size:6.5pt;margin:4px 0}.sg{display:flex;align-items:center;justify-content:center;gap:10px;font-size:7pt;margin-top:6px}
   .sg table{border-collapse:collapse;width:230px}.sg th,.sg td{border:1px solid #000;text-align:center}.sg .b{height:36px}.sg .n{height:12px}
   .bx{border:1px solid #000;font-weight:bold;font-size:8pt;text-align:center;padding:6px;width:110px}</style></head>
   <body onload="new QRCode(document.getElementById('qr'),{text:'${esc(r.id)}',width:52,height:52});setTimeout(function(){window.print()},700)">
-  <img class="wm" src="${LOGO_URI}">
+  <img class="wm" src="${LOGO_URI}"><div class="pg"><div class="mid">${esc(r.id)}</div>
   <h2>MEMO PENGAMBILAN PALLET MILIK PT. HSSI</h2>
   <div class="hd"><table><tr><td class="l">Tanggal</td><td class="s">:</td><td><b>${esc(fmtDate(r.date))}</b></td></tr>
   <tr><td class="l">Kepada</td><td class="s">:</td><td>Staff Warehousing ${esc(r.customer)}</td></tr></table>
-  <div class="qb"><div id="qr"></div>${esc(r.id)}</div></div>
+  <div class="qb"><div id="qr"></div></div></div>
   <p>Dengan Hormat,</p><p>Bersama ini, kami ingin memberitahukan bahwa :</p>
   <table class="tr"><tr><th>Trucking Company</th><th>Driver</th><th>Truck No</th></tr>
   <tr><td>${esc(r.truckco)}</td><td>${esc(r.driver)}</td><td>${esc(r.truck)}</td></tr></table>
   <p>Diberikan kuasa oleh Hanwa Steel Service Indonesia, PT untuk mengambil pallet milik Hanwa Steel Service Indonesia, PT yang berada di Warehousing <b>${esc(r.customer)}</b>. Mohon dibantu agar proses pengambilan barang tersebut dapat berjalan dengan lancar dan cepat.</p>
   <p>Atas perhatian dan kerjasamanya kami ucapkan Terima kasih.</p>
   <p style="text-align:right;margin-right:40px;margin-top:10px">Hormat Kami,<br><br>( PPC Dept. )</p>
-  ${sharpBlock}</body></html>`;
+  ${sharpBlock}
+  <div class="bt">${signBlock}<div class="ft"><span>Print @ ${printed}</span><span>mphssi©sopari-2026</span></div></div></div></body></html>`;
   const w = window.open('', '_blank'); w.document.open(); w.document.write(html); w.document.close();
 }
 </script>
