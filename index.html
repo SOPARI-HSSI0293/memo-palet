@@ -338,8 +338,10 @@ function printMemo(id) {
   const r = DB.find(x => x.id === id); if (!r) return Swal.fire('Error', 'Data tidak ditemukan.', 'error');
   const sharp = /sharp/i.test(r.customer || '');   // tabel return & panduan skid hanya untuk SHARP
   const rows = SIZES.concat(['']).map((s, i) => `<tr><td class="c">${s ? i + 1 : ''}</td><td>${s}</td>${'<td></td>'.repeat(14)}<td></td><td class="k"></td></tr>`).join('');
-  const mory = /mory/i.test(r.customer || ''), brg = mory ? 'SEPARATOR' : 'PALLET';   // MORY: kata Pallet diganti Separator
-  const skidBlock = `<img src="${SKID_URI}" style="display:block;width:${sharp ? 62 : 90}%;margin:4px auto 0">`;   // panduan skid: semua customer
+  const cu = r.customer || '';
+  const brg = /mory/i.test(cu) ? 'SEPARATOR' : /mahakarya/i.test(cu) ? 'BOX' : 'PALLET';   // MORY: Separator, MAHAKARYA: Box
+  const noSkid = /astra honda|mahakarya|mory/i.test(cu);   // customer tanpa gambar panduan skid
+  const skidBlock = noSkid ? '' : `<img src="${SKID_URI}" style="display:block;width:${sharp ? 62 : 90}%;margin:4px auto 0">`;   // panduan skid: semua customer
   const sharpBlock = !sharp ? '' : `
     <table class="dt"><tr><th colspan="18" class="tt">DATA RETURN PALLET DARI SHARP</th></tr>
     <tr><th>NO</th><th>SIZE</th><th colspan="14">ISI NOMER PALLET BERDASARKAN SIZE</th><th>QTY</th><th>KETERANGAN</th></tr>${rows}
