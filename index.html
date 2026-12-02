@@ -66,9 +66,11 @@ table.dataTable tbody td{padding:.5rem .75rem!important;color:#475569}
         <div><label class="lbl">Tanggal *</label><input type="date" id="fDate" class="inp"></div>
         <div><label class="lbl">Customer *</label><input id="fCust" list="custList" class="inp uppercase" placeholder="SHARP ELECTRONICS INDONESIA, PT">
           <datalist id="custList"><option value="SHARP ELECTRONICS INDONESIA, PT"></datalist></div>
-        <div><label class="lbl">Trucking Company *</label><input id="fTruckCo" class="inp uppercase"></div>
-        <div><label class="lbl">Driver *</label><input id="fDriver" class="inp uppercase" placeholder="BPK. ..."></div>
-        <div><label class="lbl">Truck No *</label><input id="fTruckNo" class="inp uppercase" placeholder="B 1234 XYZ"></div>
+        <div><label class="lbl">Trucking Company *</label>
+          <select id="fTruckSel" class="inp bg-white" onchange="coChange()"><option value="">-- Pilih --</option><option>SJ TRANS</option><option>PERMATA JAYA</option><option>EFL GLOBAL</option><option>PT HSSI</option><option value="__OTHER__">Other</option></select>
+          <input id="fTruckCo" class="inp uppercase mt-2 hidden" placeholder="Ketik nama trucking company" oninput="refreshLists()"></div>
+        <div><label class="lbl">Driver * <span class="font-normal text-slate-400">(pilih atau ketik manual)</span></label><input id="fDriver" list="drvList" class="inp uppercase" placeholder="Nama driver" onchange="pickDriver()"><datalist id="drvList"></datalist></div>
+        <div><label class="lbl">Truck No * <span class="font-normal text-slate-400">(pilih atau ketik manual)</span></label><input id="fTruckNo" list="noList" class="inp uppercase" placeholder="B 1234 XYZ" onchange="pickTruck()"><datalist id="noList"></datalist></div>
         <div class="md:col-span-2 flex justify-end gap-3 pt-2">
           <button type="button" onclick="clearForm()" class="px-5 py-2 bg-slate-100 text-slate-500 rounded-lg">Reset</button>
           <button type="submit" id="fBtn" class="px-5 py-2 bg-emerald-600 text-white rounded-lg font-semibold shadow"><i class="fa-solid fa-floppy-disk mr-1"></i>Simpan ke Database</button>
@@ -109,7 +111,64 @@ table.dataTable tbody td{padding:.5rem .75rem!important;color:#475569}
 // GANTI DENGAN URL WEB APP GAS ANDA
 const API_URL = "https://script.google.com/macros/s/AKfycbwJmq2-PnF5Mo6JSORlj7jiR8FH-HT71r0H5WbbfMBmjzfn6njn3D_R6RBtd43UHGfigg/exec";
 const SIZES = ["522.6 X 2395","507.6 X 2681","507.6 X 2865","522.6 X 3005","557.6 X 3225","557.6 X 3725","522.6 X 3185","522.6 X 2865","613.6 X 3850.6","613.0 X 4010.6","613.6 X 3506","613.6 X 3746","739 X 1774","739 X 1968"];
+const DRIVERS = [
+  ['BEDI','B 9645 FYZ','SJ TRANS'], ['IMAD','B 9137 FIU','SJ TRANS'], ['ROSID','B 9598 FYZ','SJ TRANS'],
+  ['UMAR','B 9887 FYZ','SJ TRANS'], ['IWAN','B 9500 FYZ','SJ TRANS'], ['RUSDIANA','B 9829 FYZ','SJ TRANS'],
+  ['ROBIDIN','B 9599 FYZ','SJ TRANS'], ['BONO','B 9503 FYZ','SJ TRANS'], ['FAJAR','B 9826 FYZ','SJ TRANS'],
+  ['SUTISNA','B 9713 FYZ','SJ TRANS'], ['HERI','B 9502 FYZ','SJ TRANS'], ['UJANG','B 9709 FYZ','SJ TRANS'],
+  ['ARYANTO','B 9681 FYZ','SJ TRANS'], ['DADANG','B 9891 FYZ','SJ TRANS'], ['MUKSIN','B 9846 FYT','PERMATA JAYA'],
+  ['ROIS','B 9413 FYX','PERMATA JAYA'], ['NANA','B 9011 FYY','PERMATA JAYA'], ['AMINUDIN','B 9677 FXS','PERMATA JAYA'],
+  ['SOLIHIN','B 9916 FYX','PERMATA JAYA'], ['SURYANTO','B 9687 FYX','PERMATA JAYA'], ['KUSNADI','B 9114 FQC','PERMATA JAYA'],
+  ['AHMAD','B 9906 KYZ','EFL GLOBAL'], ['BASRI','B 9172 KYZ','EFL GLOBAL'], ['BARON','B 9695 YO','EFL GLOBAL'],
+  ['NATA','B 9432 KYV','EFL GLOBAL'], ['ROHIM','B 9283 KYX','EFL GLOBAL'], ['UMIN','B 9945 YN','EFL GLOBAL'],
+  ['','B 9787 BAV','PT HSSI']
+];
+const COMPANIES = ['SJ TRANS','PERMATA JAYA','EFL GLOBAL','PT HSSI'];
 let DB = [], TPL = [], editingId = null, chTrend, chDonut;
+// Pasangan driver / truck / trucking: data master di atas + riwayat memo (data baru yang diketik manual ikut muncul sebagai pilihan)
+function pairs() {
+  const m = new Map();
+  DRIVERS.concat(DB.map(r => [r.driver, r.truck, r.truckco])).forEach(([d, t, c]) => {
+    d = (d && d !== '-' ? String(d) : '').trim().toUpperCase(); t = (t && t !== '-' ? String(t) : '').trim().toUpperCase(); c = (c || '').trim().toUpperCase();
+    if (!t) return; const k = d + '|' + t; if (!m.has(k)) m.set(k, {driver:d, truck:t, co:c});
+  });
+  return [...m.values()];
+}
+function getCo() { return ($$('fTruckSel').value === '__OTHER__' ? $$('fTruckCo').value : $$('fTruckSel').value).trim().toUpperCase(); }
+function setCo(v) {
+  v = (v || '').trim().toUpperCase(); const sel = $$('fTruckSel');
+  if (COMPANIES.includes(v)) { sel.value = v; $$('fTruckCo').value = ''; }
+  else if (v && v !== '-') { sel.value = '__OTHER__'; $$('fTruckCo').value = v; }
+  else { sel.value = ''; $$('fTruckCo').value = ''; }
+  $$('fTruckCo').classList.toggle('hidden', sel.value !== '__OTHER__'); refreshLists();
+}
+function coChange() {
+  $$('fTruckCo').classList.toggle('hidden', $$('fTruckSel').value !== '__OTHER__');
+  const co = getCo(), d = $$('fDriver').value.trim().toUpperCase(), t = $$('fTruckNo').value.trim().toUpperCase();
+  const hit = pairs().find(p => p.truck === t && p.driver === d);   // kosongkan isian jika milik trucking lain
+  if (co && hit && hit.co && hit.co !== co) { $$('fDriver').value = ''; $$('fTruckNo').value = ''; }
+  refreshLists();
+}
+function refreshLists() {
+  const co = getCo(), list = pairs().filter(p => !co || p.co === co);
+  $$('drvList').innerHTML = [...new Set(list.map(p => p.driver).filter(Boolean))].map(d => `<option value="${esc(d)}">`).join('');
+  $$('noList').innerHTML = list.map(p => `<option value="${esc(p.truck)}" label="${esc(p.driver || '')}">`).join('');
+}
+function pickDriver() {
+  const d = $$('fDriver').value.trim().toUpperCase(), co = getCo(); if (!d) return;
+  const hit = pairs().find(p => p.driver === d && (!co || p.co === co)) || pairs().find(p => p.driver === d);
+  if (!hit) return;
+  if (!co && hit.co) setCo(hit.co);
+  const cur = $$('fTruckNo').value.trim().toUpperCase();
+  if (!cur || !pairs().some(p => p.driver === d && p.truck === cur)) $$('fTruckNo').value = hit.truck;
+}
+function pickTruck() {
+  const t = $$('fTruckNo').value.trim().toUpperCase(), co = getCo(); if (!t) return;
+  const hit = pairs().find(p => p.truck === t && (!co || p.co === co)) || pairs().find(p => p.truck === t);
+  if (!hit) return;
+  if (!co && hit.co) setCo(hit.co);
+  if (!$$('fDriver').value.trim() && hit.driver) $$('fDriver').value = hit.driver;
+}
 const $$ = id => document.getElementById(id);
 const esc = v => (v == null || v === '' ? '-' : String(v)).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const iso = d => d.toISOString().split('T')[0];
@@ -143,7 +202,7 @@ function load() {
     if (res.status !== 'success') return Swal.fire('Error Backend', res.message, 'error');
     DB = res.data.map(r => ({id:r['ID Memo'], date:r.DATE, customer:r.CUSTOMER, truckco:r.TRUCKING_COMPANY, driver:r.DRIVER, truck:r.TRUCK_NO,
       status:r.STATUS || 'Open', hasil:r.HASIL || '', remarks:r.REMARKS || '', vat:r.VALIDATED_AT || ''}));
-    renderTables(); calc();
+    renderTables(); calc(); refreshLists();
   }).catch(fail);
 }
 
@@ -191,11 +250,11 @@ function calc() {
 // ===== FORM =====
 function newMemo() { clearForm(); switchTab('form'); }
 function clearForm() {
-  editingId = null; ['fCust','fTruckCo','fDriver','fTruckNo'].forEach(i => $$(i).value = ''); $$('fDate').value = iso(new Date());
+  editingId = null; ['fCust','fDriver','fTruckNo'].forEach(i => $$(i).value = ''); setCo(''); $$('fDate').value = iso(new Date());
   $$('fTitle').textContent = 'Memo Pengambilan Palet Baru'; $$('fBtn').innerHTML = '<i class="fa-solid fa-floppy-disk mr-1"></i>Simpan ke Database';
 }
 function fillForm(r) {
-  $$('fDate').value = r.date || iso(new Date()); $$('fCust').value = r.customer || ''; $$('fTruckCo').value = r.truckco || '';
+  $$('fDate').value = r.date || iso(new Date()); $$('fCust').value = r.customer || ''; setCo(r.truckco);
   $$('fDriver').value = r.driver || ''; $$('fTruckNo').value = r.truck || '';
 }
 function editMemo(id) {
@@ -208,7 +267,7 @@ function editMemo(id) {
 function submitForm(ev) {
   ev.preventDefault();
   const v = i => $$(i).value.trim().toUpperCase();
-  const o = {date:$$('fDate').value, customer:v('fCust'), trucking:v('fTruckCo'), driver:v('fDriver'), truck:v('fTruckNo')};
+  const o = {date:$$('fDate').value, customer:v('fCust'), trucking:getCo(), driver:v('fDriver'), truck:v('fTruckNo')};
   if (!o.date || !o.customer || !o.trucking || !o.driver || !o.truck)
     return Swal.fire({icon:'warning', title:'Form Belum Lengkap', text:'Semua field wajib diisi.', confirmButtonColor:'#10b981'});
   const edit = editingId !== null;
