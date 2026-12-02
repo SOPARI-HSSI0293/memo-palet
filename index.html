@@ -53,7 +53,7 @@ table.dataTable tbody td{padding:.5rem .75rem!important;color:#475569}
       <div class="bg-[#20c997] text-white p-4 rounded-xl"><p class="text-[10px] font-bold uppercase tracking-widest">Validasi OK - Bawa Palet</p><p class="text-3xl font-black" id="cBawa">0</p></div>
       <div class="bg-[#6c757d] text-white p-4 rounded-xl"><p class="text-[10px] font-bold uppercase tracking-widest">Validasi OK - Tidak Bawa</p><p class="text-3xl font-black" id="cTidak">0</p></div>
     </div>
-    <div class="flex justify-between items-center mb-3"><h3 class="text-lg font-bold text-slate-800">Memo Terbaru</h3>
+    <div class="flex flex-wrap justify-between items-center gap-3 mb-3"><h3 class="text-lg font-bold text-slate-800">Memo Terbaru</h3><div class="flex items-center gap-4 text-sm font-semibold text-slate-600"><span class="text-xs text-slate-400 uppercase tracking-wider">Tampilkan:</span><label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="pvOpen" checked onchange="renderTables()" class="w-4 h-4 accent-orange-500">Open</label><label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="pvClose" onchange="renderTables()" class="w-4 h-4 accent-emerald-600">Close (Completed)</label></div>
       <button onclick="newMemo()" class="bg-purple-600 text-white font-bold px-5 py-2 rounded-lg shadow hover:bg-purple-700"><i class="fa-solid fa-plus mr-1"></i>Memo Baru</button></div>
     <div class="bg-white rounded-xl border border-slate-100 p-4 overflow-x-auto"><table id="tPrev" class="w-full text-sm whitespace-nowrap"></table></div>
   </section>
@@ -82,7 +82,7 @@ table.dataTable tbody td{padding:.5rem .75rem!important;color:#475569}
   <!-- MASTER -->
   <section id="master" class="view hidden">
     <div class="bg-white rounded-xl border border-emerald-100 overflow-hidden">
-      <div class="px-5 py-4 bg-emerald-50 border-b border-emerald-100"><h3 class="font-bold text-emerald-800"><i class="fa-solid fa-database mr-2"></i>Database Memo (Terbaru di Atas)</h3></div>
+      <div class="px-5 py-4 bg-emerald-50 border-b border-emerald-100 flex flex-wrap justify-between items-center gap-3"><h3 class="font-bold text-emerald-800"><i class="fa-solid fa-database mr-2"></i>Database Memo (Terbaru di Atas)</h3><div class="flex items-center gap-4 text-sm font-semibold text-slate-600"><span class="text-xs text-slate-400 uppercase tracking-wider">Tampilkan:</span><label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="msOpen" checked onchange="renderTables()" class="w-4 h-4 accent-orange-500">Open</label><label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="msClose" onchange="renderTables()" class="w-4 h-4 accent-emerald-600">Close (Completed)</label></div></div>
       <div class="p-4 overflow-x-auto"><table id="tMaster" class="w-full text-sm whitespace-nowrap"></table></div>
     </div>
   </section>
@@ -228,9 +228,12 @@ function renderTables() {
     {title:'Trucking', data:'truckco'}, {title:'Driver', data:'driver'}, {title:'Truck No', data:'truck'},
     {title:'Status', data:null, render:(d, t, r) => t === 'display' ? badge(r) : r.status + ' ' + r.hasil},
     {title:'Action', data:null, orderable:false, className:'text-center', render:(d, t, r) => actions(r)}];
-  ['tPrev', 'tMaster'].forEach(id => { if ($.fn.DataTable.isDataTable('#' + id)) $('#' + id).DataTable().destroy(); $('#' + id).empty(); });
-  $('#tPrev').DataTable({data:DB, columns:cols, order:[[0,'desc']], pageLength:5, searching:false, info:false, lengthChange:false});
-  $('#tMaster').DataTable({data:DB, columns:cols.concat([]), order:[[0,'desc']], scrollX:true});
+  // Filter status lewat checkbox: default hanya Open; centang "Close" untuk melihat memo Completed
+  const rows = p => { const o = $$(p + 'Open').checked, c = $$(p + 'Close').checked; return DB.filter(r => r.status === 'Completed' ? c : o); };
+  [['tPrev', 'pv', {pageLength:5, searching:false, info:false, lengthChange:false}], ['tMaster', 'ms', {}]].forEach(([id, p, opt]) => {
+    if ($.fn.DataTable.isDataTable('#' + id)) $('#' + id).DataTable().clear().rows.add(rows(p)).draw(false);
+    else $('#' + id).DataTable(Object.assign({data:rows(p), columns:cols, order:[[0,'desc']]}, opt));
+  });
 }
 
 function calc() {
