@@ -64,8 +64,8 @@ table.dataTable tbody td{padding:.5rem .75rem!important;color:#475569}
       <div class="px-6 py-4 border-b"><h3 class="text-lg font-bold text-slate-800" id="fTitle">Memo Pengambilan Palet Baru</h3></div>
       <form class="p-6 grid md:grid-cols-2 gap-5" onsubmit="submitForm(event)" novalidate>
         <div><label class="lbl">Tanggal *</label><input type="date" id="fDate" class="inp"></div>
-        <div><label class="lbl">Customer *</label><input id="fCust" list="custList" class="inp uppercase" placeholder="SHARP ELECTRONICS INDONESIA, PT">
-          <datalist id="custList"><option value="SHARP ELECTRONICS INDONESIA, PT"></datalist></div>
+        <div><label class="lbl">Customer * <span class="font-normal text-slate-400">(pilih atau ketik manual)</span></label><input id="fCust" list="custList" class="inp uppercase" placeholder="Pilih atau ketik customer">
+          <datalist id="custList"><option value="PT. SHARP ELECTRONICS INDONESIA"><option value="PT. PANASONIC MANUFACTURING INDONESIA"><option value="PT. SANKEN ARGADWIJA"><option value="PT. STEKO SUKSES MAKMUR"><option value="PT. HAIER ELECTRICAL APPLIANCES INDONESIA"><option value="PT. ASTRA HONDA MOTOR"></datalist></div>
         <div><label class="lbl">Trucking Company *</label>
           <select id="fTruckSel" class="inp bg-white" onchange="coChange()"><option value="">-- Pilih --</option><option>SJ TRANS</option><option>PERMATA JAYA</option><option>EFL GLOBAL</option><option>PT HSSI</option><option value="__OTHER__">Other</option></select>
           <input id="fTruckCo" class="inp uppercase mt-2 hidden" placeholder="Ketik nama trucking company" oninput="refreshLists()"></div>
