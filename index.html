@@ -65,7 +65,7 @@ table.dataTable tbody td{padding:.5rem .75rem!important;color:#475569}
       <form class="p-6 grid md:grid-cols-2 gap-5" onsubmit="submitForm(event)" novalidate>
         <div><label class="lbl">Tanggal *</label><input type="date" id="fDate" class="inp"></div>
         <div><label class="lbl">Customer * <span class="font-normal text-slate-400">(pilih atau ketik manual)</span></label><input id="fCust" list="custList" class="inp uppercase" placeholder="Pilih atau ketik customer">
-          <datalist id="custList"><option value="PT. SHARP ELECTRONICS INDONESIA"><option value="PT. PANASONIC MANUFACTURING INDONESIA"><option value="PT. SANKEN ARGADWIJA"><option value="PT. STEKO SUKSES MAKMUR"><option value="PT. HAIER ELECTRICAL APPLIANCES INDONESIA"><option value="PT. MAHAKARYA STAMPING JAYA"><option value="PT. ASTRA HONDA MOTOR"></datalist></div>
+          <datalist id="custList"><option value="PT. SHARP ELECTRONICS INDONESIA"><option value="PT. PANASONIC MANUFACTURING INDONESIA"><option value="PT. SANKEN ARGADWIJA"><option value="PT. STEKO SUKSES MAKMUR"><option value="PT. HAIER ELECTRICAL APPLIANCES INDONESIA"><option value="PT. ASTRA HONDA MOTOR"><option value="PT. MAHAKARYA STAMPING JAYA"><option value="PT. MORY INDUSTRIES INDONESIA"></datalist></div>
         <div><label class="lbl">Trucking Company *</label>
           <select id="fTruckSel" class="inp bg-white" onchange="coChange()"><option value="">-- Pilih --</option><option>SJ TRANS</option><option>PERMATA JAYA</option><option>EFL GLOBAL</option><option>PT HSSI</option><option value="__OTHER__">Other</option></select>
           <input id="fTruckCo" class="inp uppercase mt-2 hidden" placeholder="Ketik nama trucking company" oninput="refreshLists()"></div>
@@ -338,6 +338,7 @@ function printMemo(id) {
   const r = DB.find(x => x.id === id); if (!r) return Swal.fire('Error', 'Data tidak ditemukan.', 'error');
   const sharp = /sharp/i.test(r.customer || '');   // tabel return & panduan skid hanya untuk SHARP
   const rows = SIZES.concat(['']).map((s, i) => `<tr><td class="c">${s ? i + 1 : ''}</td><td>${s}</td>${'<td></td>'.repeat(14)}<td></td><td class="k"></td></tr>`).join('');
+  const mory = /mory/i.test(r.customer || ''), brg = mory ? 'SEPARATOR' : 'PALLET';   // MORY: kata Pallet diganti Separator
   const skidBlock = `<img src="${SKID_URI}" style="display:block;width:${sharp ? 62 : 90}%;margin:4px auto 0">`;   // panduan skid: semua customer
   const sharpBlock = !sharp ? '' : `
     <table class="dt"><tr><th colspan="18" class="tt">DATA RETURN PALLET DARI SHARP</th></tr>
@@ -369,14 +370,14 @@ function printMemo(id) {
   .bx{border:1px solid #000;font-weight:bold;font-size:8pt;text-align:center;padding:6px;width:110px}</style></head>
   <body onload="new QRCode(document.getElementById('qr'),{text:'${esc(r.id)}',width:52,height:52});setTimeout(function(){window.print()},700)">
   <img class="wm" src="${LOGO_URI}"><div class="pg"><div class="mid">${esc(r.id)}</div>
-  <h2>MEMO PENGAMBILAN PALLET MILIK PT. HSSI</h2>
+  <h2>MEMO PENGAMBILAN ${brg} MILIK PT. HSSI</h2>
   <div class="hd"><table><tr><td class="l">Tanggal</td><td class="s">:</td><td><b>${esc(fmtDate(r.date))}</b></td></tr>
   <tr><td class="l">Kepada</td><td class="s">:</td><td>Staff Warehousing ${esc(r.customer)}</td></tr></table>
   <div class="qb"><div id="qr"></div></div></div>
   <p>Dengan Hormat,</p><p>Bersama ini, kami ingin memberitahukan bahwa :</p>
   <table class="tr"><tr><th>Trucking Company</th><th>Driver</th><th>Truck No</th></tr>
   <tr><td>${esc(r.truckco)}</td><td>${esc(r.driver)}</td><td>${esc(r.truck)}</td></tr></table>
-  <p>Diberikan kuasa oleh Hanwa Steel Service Indonesia, PT untuk mengambil pallet milik Hanwa Steel Service Indonesia, PT yang berada di Warehousing <b>${esc(r.customer)}</b>. Mohon dibantu agar proses pengambilan barang tersebut dapat berjalan dengan lancar dan cepat.</p>
+  <p>Diberikan kuasa oleh Hanwa Steel Service Indonesia, PT untuk mengambil ${brg.toLowerCase()} milik Hanwa Steel Service Indonesia, PT yang berada di Warehousing <b>${esc(r.customer)}</b>. Mohon dibantu agar proses pengambilan barang tersebut dapat berjalan dengan lancar dan cepat.</p>
   <p>Atas perhatian dan kerjasamanya kami ucapkan Terima kasih.</p>
   <p style="text-align:right;margin-right:40px;margin-top:10px">Hormat Kami,<br><br>( PPC Dept. )</p>
   ${skidBlock}${sharpBlock}
