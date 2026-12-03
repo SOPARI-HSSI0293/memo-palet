@@ -439,8 +439,13 @@ function buildMemo(r, mode) {
   const blank = '&nbsp;'.repeat(16);
   const tag = (n, t, s) => `<div class="top"><div class="tag t${n}"><b>LEMBAR ${n} - ${t}</b><span>${s}</span></div><div class="mid">${esc(r.id)}</div></div>`;
   const trk = `<table class="tr"><tr><th>Trucking Company</th><th>Driver</th><th>Truck No</th></tr><tr><td>${esc(r.truckco)}</td><td>${esc(r.driver)}</td><td>${esc(r.truck)}</td></tr></table>`;
+  const HW = 'PT. HANWA STEEL SERVICE INDONESIA';
   const body = `<p>Dengan Hormat,</p><p>Bersama ini, kami ingin memberitahukan bahwa :</p>${trk}
-    <p>Diberikan kuasa oleh Hanwa Steel Service Indonesia, PT untuk mengambil ${b} milik Hanwa Steel Service Indonesia, PT yang berada di Warehousing <b>${esc(cu)}</b>. Mohon dibantu agar proses pengambilan barang tersebut dapat berjalan dengan lancar dan cepat.</p>
+    <p>Diberikan kuasa oleh ${HW} untuk mengambil ${b} milik ${HW} yang berada di Warehousing <b>${esc(cu)}</b>. Mohon dibantu agar proses pengambilan barang tersebut dapat berjalan dengan lancar dan cepat.</p>
+    <p>Atas perhatian dan kerjasamanya kami ucapkan Terima kasih.</p>`;
+  // Lembar 2 (kembali ke HSSI): kalimat isi berbeda
+  const bodyRet = `<p>Dengan Hormat,</p><p>Bersama ini, kami ingin memberitahukan bahwa :</p>${trk}
+    <p>Telah mengambil ${b} yang berada di <b>${esc(cu)}</b> untuk dibawa ke ${HW}.</p>
     <p>Atas perhatian dan kerjasamanya kami ucapkan Terima kasih.</p>`;
   const title = `<h2>MEMO PENGAMBILAN ${brg} MILIK PT. HSSI</h2>`;
   const foot = `<div class="ft"><span>Print @ ${printed}</span><span>mphssi©sopari-2026</span></div>`;
@@ -449,7 +454,7 @@ function buildMemo(r, mode) {
 
   // ---- LEMBAR 1: untuk customer (tanpa skid guide, tanpa tabel & tanda tangan) ----
   const sheet1 = `<div class="pg ct">${wm}${tag(1, 'UNTUK CUSTOMER', 'Memo Pengambilan - disimpan oleh customer')}
-    <div class="lh"><b>HANWA STEEL SERVICE INDONESIA, PT</b><span>PPC Department</span></div>${title}
+    <div class="lh"><b>PT. HANWA STEEL SERVICE INDONESIA</b><span>PPC Department</span></div>${title}
     <div class="hd"><table><tr><td class="l">No. Memo</td><td class="s">:</td><td><b>${esc(r.id)}</b></td></tr>
       <tr><td class="l">Tanggal</td><td class="s">:</td><td><b>${esc(fmtDate(r.date))}</b></td></tr>
       <tr><td class="l">Kepada</td><td class="s">:</td><td>Staff Warehousing ${esc(cu)}</td></tr>
@@ -461,7 +466,7 @@ function buildMemo(r, mode) {
   // ---- LEMBAR 2: bukti return, dibawa kembali ke HSSI (skid guide + tabel + tanda tangan) ----
   const skid = noSkid ? '' : `<img src="${SKID_URI}" style="display:block;width:${sharp ? 80 : 90}%;margin:4px auto 0">`;
   const rows = SIZES.concat(['']).map((s, i) => `<tr><td class="c">${s ? i + 1 : ''}</td><td>${s}</td>${'<td></td>'.repeat(14)}<td></td><td class="k"></td></tr>`).join('');
-  const nRows = noSkid ? 16 : 6;
+  const nRows = noSkid ? 16 : 10;
   const tbl = sharp ? `<table class="dt"><tr><th colspan="18" class="tt">DATA RETURN PALLET DARI SHARP</th></tr>
       <tr><th>NO</th><th>SIZE</th><th colspan="14">ISI NOMER PALLET BERDASARKAN SIZE</th><th>QTY</th><th>KETERANGAN</th></tr>${rows}
       <tr><td colspan="16" style="text-align:right;font-weight:bold">TOTAL</td><td></td><td></td></tr></table>
@@ -470,16 +475,14 @@ function buildMemo(r, mode) {
       <tr><th style="width:34px">NO</th><th>JENIS / UKURAN</th><th>NOMOR ${brg}</th><th style="width:70px">QTY</th><th>KETERANGAN</th></tr>
       ${Array.from({length:nRows}, (_, i) => `<tr><td class="c">${i + 1}</td><td></td><td></td><td></td><td></td></tr>`).join('')}
       <tr><td colspan="3" style="text-align:right;font-weight:bold">TOTAL</td><td></td><td></td></tr></table>
-      <div class="note"><b>Note :</b><br>Data ini digunakan sebagai bukti pengambilan ${b} oleh Hanwa Steel Service Indonesia, PT.<br>Mohon ditulis sesuai actual ${b} yang dibawa, dan lengkapi tanda tangan serta nama pihak customer dan driver.</div>`;
-  const pic = sharp ? '(PIC SHARP)' : '(PIC CUSTOMER)';
-  const sign = `<div class="sg"><table><tr><th>${pic}</th></tr><tr><td class="b"></td></tr><tr><td class="n">(${blank})</td></tr></table>
-    <div class="bx">LENGKAPI TTD DAN NAMA DARI PIHAK ${sharp ? 'PIC SHARP' : 'PIC CUSTOMER'} &amp; DRIVER</div>
-    <table><tr><th>DRIVER</th></tr><tr><td class="b"></td></tr><tr><td class="n">(${blank})</td></tr></table></div>`;
+      <div class="note"><b>Note :</b><br>Data ini digunakan sebagai bukti pengambilan ${b} oleh ${HW}.<br>Mohon ditulis sesuai actual ${b} yang dibawa, dan lengkapi tanda tangan serta nama pihak customer dan driver.</div>`;
+  const sign = `<div class="sh">Lengkapi Tanda tangan dan Nama</div>
+    <div class="sg2"><table class="s3"><tr><th>PIC Customer</th><th>Driver</th><th>PIC HSSI</th></tr><tr><td></td><td></td><td class="cap">(penerima memo)</td></tr></table>
+    <table class="s1"><tr><th>Validasi</th></tr><tr><td class="cap">(input system)</td></tr></table></div>`;
   const sheet2 = `<div class="pg rt">${wm}${tag(2, 'BUKTI RETURN', 'Memo Return - wajib dibawa kembali ke HSSI')}${title}
     <div class="hd"><table><tr><td class="l">Tanggal</td><td class="s">:</td><td><b>${esc(fmtDate(r.date))}</b></td></tr>
-      <tr><td class="l">Kepada</td><td class="s">:</td><td>Staff Warehousing ${esc(cu)}</td></tr></table>${qr(link)}</div>
-    ${body}
-    <p class="cl2">Hormat Kami,<br><br>( PPC Dept. )</p>
+      <tr><td class="l">Kepada</td><td class="s">:</td><td>Staff Warehousing ${HW}</td></tr></table>${qr(link)}</div>
+    ${bodyRet}
     ${skid}${tbl}
     <div class="bt">${sign}${foot}</div></div>`;
 
@@ -505,10 +508,11 @@ function buildMemo(r, mode) {
   .note{font-size:6.5pt;margin:4px 0}.sg{display:flex;align-items:center;justify-content:center;gap:10px;font-size:7pt;margin-top:6px}
   .sg table{border-collapse:collapse;width:230px}.sg th,.sg td{border:1px solid #000;text-align:center}.sg .b{height:36px}.sg .n{height:12px}
   .bx{border:1px solid #000;font-weight:bold;font-size:8pt;text-align:center;padding:5px;width:135px}
-  .cl2{text-align:right;margin:10px 40px 0 0}
+  .sh{font-weight:bold;font-size:9.5pt;margin:6px 0 4px}.sg2{display:flex;justify-content:space-between;align-items:flex-start}.sg2 table{border-collapse:collapse}.s3{width:76%}.s1{width:20%}
+  .sg2 th,.sg2 td{border:1px solid #000}.sg2 th{font-size:9pt;padding:5px;text-align:center}.sg2 td{height:74px;vertical-align:bottom;text-align:center;font-size:8pt;padding-bottom:4px}.s3 td{width:33.33%}
   /* Lembar 2: lebih padat agar skid guide + tabel + tanda tangan muat 1 halaman */
   .rt p{font-size:10pt;line-height:1.3;margin:3px 0}.rt h2{margin:10px 0 10px}.rt .tr{margin:4px 0}.rt .tr th,.rt .tr td{padding:3px 8px}
-  .rt .dt td,.rt .dt th{height:18px}.rt .gt td,.rt .gt th{height:24px}.rt .sg .b{height:32px}.rt .cl2{margin:6px 40px 0 0}
+  .rt .dt td,.rt .dt th{height:18px}.rt .gt td,.rt .gt th{height:24px}
   /* Lembar 1: tata letak lebih lega & formal */
   .ct{font-size:11.5pt}.ct .tag{margin-bottom:0}
   .lh{margin:14px 0 0;padding-bottom:8px;border-bottom:3px double #047857;text-align:center}.lh b{display:block;font-size:15pt;letter-spacing:1.5px;color:#065f46}.lh span{font-size:9.5pt;letter-spacing:3px;color:#475569}
