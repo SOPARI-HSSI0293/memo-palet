@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Status Memo Pengambilan</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:#f4f7fe;color:#1e293b}
+.wrap{max-width:520px;margin:0 auto;padding:16px}
+header{text-align:center;padding:14px 8px 4px}
+header b{display:block;font-size:15px;letter-spacing:1px;color:#065f46}
+header span{font-size:12px;letter-spacing:2px;color:#64748b;text-transform:uppercase}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;margin-top:14px}
+.st{padding:18px 16px;text-align:center;color:#fff}
+.st h1{margin:0;font-size:22px;letter-spacing:.5px}.st p{margin:6px 0 0;font-size:13px;opacity:.95}
+.open{background:#f97316}.bawa{background:#10b981}.tidak{background:#64748b}.err{background:#ef4444}
+dl{margin:0;padding:6px 16px 10px}
+.r{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid #f1f5f9;font-size:14px}
+.r:last-child{border-bottom:0}.r dt{width:118px;flex:none;color:#64748b}.r dd{margin:0;font-weight:600;word-break:break-word}
+.msg{padding:26px 16px;text-align:center;color:#64748b;font-size:14px}
+form{display:flex;gap:8px;margin-top:14px}
+input{flex:1;padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px;text-transform:uppercase}
+button{padding:10px 16px;border:0;border-radius:10px;background:#059669;color:#fff;font-weight:700;font-size:14px;cursor:pointer}
+.foot{text-align:center;font-size:12px;color:#94a3b8;margin:16px 0}.foot a{color:#64748b}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><b>PT. HANWA STEEL SERVICE INDONESIA</b><span>Status Memo Pengambilan</span></header>
+  <div class="card" id="card"><div class="msg">Memuat data memo...</div></div>
+  <form id="f"><input id="q" placeholder="Masukkan No. Memo, mis. MP-2026-12-001" autocomplete="off"><button type="submit">Cari</button></form>
+  <p class="foot"><a id="adm" href="#">Validasi memo (khusus staf HSSI)</a></p>
+</div>
+<script>
+window.addEventListener('error', e => { const c = document.getElementById('card'); if (c) c.textContent = 'Terjadi kesalahan skrip: ' + e.message; });
+// 1) URL Web App GAS (sama dengan yang dipakai aplikasi utama)
+const API_URL = "PASTE_URL_WEB_APP_GAS_DI_SINI";
+// 2) Alamat aplikasi utama (untuk tautan "Validasi memo" khusus staf HSSI)
+const APP_URL = "https://memopalet.sopari.my.id/";
+const $ = id => document.getElementById(id);
+const fmt = s => { const p = String(s || '').split(' ')[0].split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : (s || '-'); };
+function row(dl, k, v) { const r = document.createElement('div'); r.className = 'r'; const a = document.createElement('dt'); a.textContent = k; const b = document.createElement('dd'); b.textContent = (v === undefined || v === null || v === '' ? '-' : v); r.append(a, b); dl.append(r); }
+function show(cls, title, sub, memo) {
+  const card = $('card'); card.textContent = '';
+  const st = document.createElement('div'); st.className = 'st ' + cls;
+  const h = document.createElement('h1'); h.textContent = title; st.append(h);
+  if (sub) { const p = document.createElement('p'); p.textContent = sub; st.append(p); }
+  card.append(st);
+  if (!memo) return;
+  const cu = memo.CUSTOMER || '', item = /mory/i.test(cu) ? 'Separator' : /mahakarya/i.test(cu) ? 'Box' : 'Pallet';
+  const dl = document.createElement('dl');
+  row(dl, 'No. Memo', memo['ID Memo']); row(dl, 'Tanggal Memo', fmt(memo.DATE)); row(dl, 'Customer', cu);
+  row(dl, 'Trucking Company', memo.TRUCKING_COMPANY); row(dl, 'Driver', memo.DRIVER); row(dl, 'Truck No', memo.TRUCK_NO);
+  if (memo.STATUS === 'Completed') {
+    row(dl, 'Hasil Validasi', (memo.HASIL === 'Bawa Palet' ? 'Bawa ' : 'Tidak Bawa ') + item);
+    row(dl, 'Catatan', memo.REMARKS === '-' ? '' : memo.REMARKS); row(dl, 'Divalidasi pada', fmt(memo.VALIDATED_AT) + (String(memo.VALIDATED_AT || '').split(' ')[1] ? ' ' + String(memo.VALIDATED_AT).split(' ')[1] : ''));
+  }
+  card.append(dl);
+}
+function load(id) {
+  id = (id || '').trim().toUpperCase(); $('q').value = id;
+  $('adm').href = APP_URL + '#memo=' + encodeURIComponent(id);
+  if (/PASTE_URL/.test(API_URL)) return show('err', 'Pengaturan belum lengkap', 'API_URL di file ini belum diisi dengan URL Web App GAS.');
+  if (!id) return show('err', 'No. Memo kosong', 'Scan QR di Lembar 2 atau ketik No. Memo di bawah.');
+  $('card').innerHTML = '<div class="msg">Memuat data memo...</div>';
+  const tm = setTimeout(() => show('err', 'Server lambat merespons', 'Tunggu sebentar atau muat ulang halaman.'), 20000);
+  fetch(API_URL + '?action=getMemo&id=' + encodeURIComponent(id) + '&v=' + Date.now()).then(r => r.json()).then(res => {
+    clearTimeout(tm);
+    if (res.status !== 'success') return show('err', 'Tidak ditemukan', res.message);
+    const m = res.data, cu = m.CUSTOMER || '', item = /mory/i.test(cu) ? 'Separator' : /mahakarya/i.test(cu) ? 'Box' : 'Pallet';
+    if (m.STATUS !== 'Completed') show('open', 'OPEN', 'Memo belum divalidasi HSSI.', m);
+    else if (m.HASIL === 'Bawa Palet') show('bawa', 'COMPLETED', 'Validasi OK - Bawa ' + item, m);
+    else show('tidak', 'COMPLETED', 'Validasi OK - Tidak Bawa ' + item, m);
+  }).catch(() => { clearTimeout(tm); show('err', 'Koneksi gagal', 'Periksa koneksi internet atau URL Web App GAS, lalu muat ulang halaman.'); });
+}
+$('f').addEventListener('submit', e => { e.preventDefault(); history.replaceState(null, '', '?id=' + encodeURIComponent($('q').value.trim())); load($('q').value); });
+load(new URLSearchParams(location.search).get('id'));
+</script>
+</body>
+</html>
