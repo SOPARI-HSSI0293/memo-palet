@@ -435,7 +435,7 @@ function buildMemo(r, mode) {
   const noSkid = /astra honda|mahakarya|mory/i.test(cu);   // customer tanpa gambar panduan skid
   const nw = new Date(), p2 = n => String(n).padStart(2, '0');
   const printed = p2(nw.getDate()) + '/' + p2(nw.getMonth() + 1) + '/' + nw.getFullYear() + ' ' + p2(nw.getHours()) + ':' + p2(nw.getMinutes());
-  const link = location.href.split('#')[0] + '#memo=' + encodeURIComponent(r.id);
+  const statusLink = new URL('status.html', location.href).href + '?id=' + encodeURIComponent(r.id);   // QR Lembar 2 -> halaman status
   const blank = '&nbsp;'.repeat(16);
   const tag = (n, t, s) => `<div class="top"><div class="tag t${n}"><b>LEMBAR ${n} - ${t}</b><span>${s}</span></div><div class="mid">${esc(r.id)}</div></div>`;
   const trk = `<table class="tr"><tr><th>Trucking Company</th><th>Driver</th><th>Truck No</th></tr><tr><td>${esc(r.truckco)}</td><td>${esc(r.driver)}</td><td>${esc(r.truck)}</td></tr></table>`;
@@ -450,7 +450,7 @@ function buildMemo(r, mode) {
   const title = `<h2>MEMO PENGAMBILAN ${brg} MILIK PT. HSSI</h2>`;
   const foot = `<div class="ft"><span>Print @ ${printed}</span><span>mphssi©sopari-2026</span></div>`;
   const wm = `<img class="wm" src="${LOGO_URI}">`;
-  const qr = t => `<div class="qrc" data-t="${esc(t)}"></div>`;
+  const qr = (t, s) => `<div class="qrc" data-t="${esc(t)}" style="width:${s}px;height:${s}px"></div>`;
 
   // ---- LEMBAR 1: untuk customer (tanpa skid guide, tanpa tabel & tanda tangan) ----
   const sheet1 = `<div class="pg ct">${wm}${tag(1, 'UNTUK CUSTOMER', 'Memo Pengambilan - disimpan oleh customer')}
@@ -458,7 +458,7 @@ function buildMemo(r, mode) {
     <div class="hd"><table><tr><td class="l">No. Memo</td><td class="s">:</td><td><b>${esc(r.id)}</b></td></tr>
       <tr><td class="l">Tanggal</td><td class="s">:</td><td><b>${esc(fmtDate(r.date))}</b></td></tr>
       <tr><td class="l">Kepada</td><td class="s">:</td><td>Staff Warehousing ${esc(cu)}</td></tr>
-      <tr><td class="l">Perihal</td><td class="s">:</td><td>Pengambilan ${cap} milik PT. HSSI</td></tr></table>${qr(r.id)}</div>
+      <tr><td class="l">Perihal</td><td class="s">:</td><td>Pengambilan ${cap} milik PT. HSSI</td></tr></table>${qr(r.id, 64)}</div>
     ${body}
     <p class="cl">Hormat Kami,<br><br><br><br>( PPC Dept. )</p>
     <div class="bt"><div class="cn"><b>Catatan :</b> Lembar ini disimpan oleh pihak customer sebagai arsip. Pengambilan ${b} hanya berlaku untuk trucking company, driver, dan nomor kendaraan yang tercantum pada memo ini.</div>${foot}</div></div>`;
@@ -466,29 +466,29 @@ function buildMemo(r, mode) {
   // ---- LEMBAR 2: bukti return, dibawa kembali ke HSSI (skid guide + tabel + tanda tangan) ----
   const skid = noSkid ? '' : `<img src="${SKID_URI}" style="display:block;width:${sharp ? 80 : 90}%;margin:4px auto 0">`;
   const rows = SIZES.concat(['']).map((s, i) => `<tr><td class="c">${s ? i + 1 : ''}</td><td>${s}</td>${'<td></td>'.repeat(14)}<td></td><td class="k"></td></tr>`).join('');
-  const nRows = noSkid ? 16 : 10;
+  const nRows = noSkid ? 8 : 5, rh = noSkid ? 36 : 32, nNote = noSkid ? 4 : 2;
   const tbl = sharp ? `<table class="dt"><tr><th colspan="18" class="tt">DATA RETURN PALLET DARI SHARP</th></tr>
       <tr><th>NO</th><th>SIZE</th><th colspan="14">ISI NOMER PALLET BERDASARKAN SIZE</th><th>QTY</th><th>KETERANGAN</th></tr>${rows}
       <tr><td colspan="16" style="text-align:right;font-weight:bold">TOTAL</td><td></td><td></td></tr></table>
       <div class="note"><b>Note :</b><br>Data return ini digunakan sebagai acuan untuk data pengembalian pallet dari sharp ke hanwa.<br>Jika menemukan pallet dengan nomer yang tidak jelas mohon tulis diketerangan.<br>Mohon kerjasamanya untuk ditulis sesuai actual pallet yang kembali dari sharp.</div>`
     : `<table class="dt gt"><tr><th colspan="5" class="tt">DATA PENGAMBILAN ${brg}</th></tr>
       <tr><th style="width:34px">NO</th><th>JENIS / UKURAN</th><th>NOMOR ${brg}</th><th style="width:70px">QTY</th><th>KETERANGAN</th></tr>
-      ${Array.from({length:nRows}, (_, i) => `<tr><td class="c">${i + 1}</td><td></td><td></td><td></td><td></td></tr>`).join('')}
+      ${Array.from({length:nRows}, (_, i) => `<tr style="height:${rh}px"><td class="c">${i + 1}</td><td></td><td></td><td></td><td></td></tr>`).join('')}
       <tr><td colspan="3" style="text-align:right;font-weight:bold">TOTAL</td><td></td><td></td></tr></table>
       <div class="note"><b>Note :</b><br>Data ini digunakan sebagai bukti pengambilan ${b} oleh ${HW}.<br>Mohon ditulis sesuai actual ${b} yang dibawa, dan lengkapi tanda tangan serta nama pihak customer dan driver.</div>`;
   const sign = `<div class="sh">Lengkapi Tanda tangan dan Nama</div>
     <div class="sg2"><table class="s3"><tr><th>PIC Customer</th><th>Driver</th><th>PIC HSSI</th></tr><tr><td></td><td></td><td class="cap">(penerima memo)</td></tr></table>
     <table class="s1"><tr><th>Validasi</th></tr><tr><td class="cap">(input system)</td></tr></table></div>`;
-  const sheet2 = `<div class="pg rt">${wm}${tag(2, 'BUKTI RETURN', 'Memo Return - wajib dibawa kembali ke HSSI')}${title}
+  const sheet2 = `<div class="pg rt">${wm}${tag(2, 'BUKTI RETURN', 'Memo Return - wajib dibawa kembali ke HSSI')}<div class="hw">${title}
     <div class="hd"><table><tr><td class="l">Tanggal</td><td class="s">:</td><td><b>${esc(fmtDate(r.date))}</b></td></tr>
-      <tr><td class="l">Kepada</td><td class="s">:</td><td>Staff Warehousing ${HW}</td></tr></table>${qr(link)}</div>
+      <tr><td class="l">Kepada</td><td class="s">:</td><td>Staff Warehousing ${HW}</td></tr></table></div>${qr(statusLink, 92)}</div>
     ${bodyRet}
-    ${skid}${tbl}
+    ${skid}${tbl}${sharp ? '' : `<div class="cat"><b>Catatan :</b>${Array.from({length:nNote}, () => `<div class="ln" style="height:${rh}px"></div>`).join('')}</div>`}
     <div class="bt">${sign}${foot}</div></div>`;
 
   const pages = (mode === 'cust' ? sheet1 : mode === 'ret' ? sheet2 : sheet1 + sheet2);
   const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Memo ${esc(r.id)}</title>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"><\/script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"><\/script>
   <style>@page{size:A4;margin:8mm 12mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   body{font-family:Arial,sans-serif;font-size:10.5pt;color:#000;margin:0}
   .pg{position:relative;display:flex;flex-direction:column;height:279mm;page-break-after:always}.pg:last-child{page-break-after:auto}
@@ -498,13 +498,13 @@ function buildMemo(r, mode) {
   .tag{display:flex;gap:10px;align-items:baseline;border:1.5px solid;border-radius:4px;padding:3px 10px;font-size:9pt}.tag span{font-size:7.5pt}
   .t1{border-color:#047857;background:#ecfdf5;color:#065f46}.t2{border-color:#1d4ed8;background:#eff6ff;color:#1e3a8a}
   h2{text-align:center;text-decoration:underline;font-size:12pt;margin:14px 0 20px}
-  .hd{display:flex;justify-content:space-between;align-items:flex-start}.qrc{width:56px;height:56px}
+  .hd{display:flex;justify-content:space-between;align-items:flex-start}.qrc{padding:4px;background:#fff;box-sizing:content-box}.hw{position:relative;min-height:102px}.hw .qrc{position:absolute;right:0;top:0}
   .bt{margin-top:auto}.ft{display:flex;justify-content:space-between;font-size:7pt;border-top:1px solid #000;padding-top:3px;margin-top:6px}
   td.l{width:115px}td.s{width:12px}p{margin:5px 0;line-height:1.4;text-align:justify}
   .tr{border-collapse:collapse;width:100%;margin:6px 0}.tr th,.tr td{border:1px solid #000;padding:4px 8px;text-align:center}.tr th{background:#dbeafe;font-size:10pt}.tr td{font-weight:bold}
   .dt{width:100%;border-collapse:collapse;margin-top:6px;font-size:6.5pt}.dt td,.dt th{border:1px solid #000;height:19px;padding:0 2px}
   .dt th{background:#dbeafe}.dt .tt{background:#d9f2d0;font-size:8pt;letter-spacing:2px}.c{text-align:center}.k{width:70px}
-  .gt{font-size:8pt}.gt td,.gt th{height:24px}
+  .gt{font-size:8pt}.gt td,.gt th{height:24px}.cat{margin-top:6px;font-size:8pt}.ln{border-bottom:1px solid #000}
   .note{font-size:6.5pt;margin:4px 0}.sg{display:flex;align-items:center;justify-content:center;gap:10px;font-size:7pt;margin-top:6px}
   .sg table{border-collapse:collapse;width:230px}.sg th,.sg td{border:1px solid #000;text-align:center}.sg .b{height:36px}.sg .n{height:12px}
   .bx{border:1px solid #000;font-weight:bold;font-size:8pt;text-align:center;padding:5px;width:135px}
@@ -518,10 +518,10 @@ function buildMemo(r, mode) {
   .lh{margin:14px 0 0;padding-bottom:8px;border-bottom:3px double #047857;text-align:center}.lh b{display:block;font-size:15pt;letter-spacing:1.5px;color:#065f46}.lh span{font-size:9.5pt;letter-spacing:3px;color:#475569}
   .ct h2{font-size:14pt;margin:34px 0 30px}.ct p{font-size:12pt;line-height:1.9;margin:11px 0}
   .ct .tr{margin:18px 0}.ct .tr th,.ct .tr td{padding:13px 10px;font-size:12.5pt}.ct td{padding-bottom:4px}
-  .ct .hd td{padding:5px 0}.ct .qrc{width:64px;height:64px}
+  .ct .hd td{padding:5px 0}
   .cl{text-align:right;margin:44px 50px 0 0!important}
   .cn{border:1px solid #94a3b8;border-left:4px solid #047857;background:#f8fafc;padding:10px 14px;font-size:9.5pt;line-height:1.6;margin-bottom:10px}</style></head>
-  <body onload="document.querySelectorAll('.qrc').forEach(function(e){new QRCode(e,{text:e.dataset.t,width:e.offsetWidth,height:e.offsetHeight})});setTimeout(function(){window.print()},800)">
+  <body onload="document.querySelectorAll('.qrc').forEach(function(e){var q=qrcode(0,'M');q.addData(e.dataset.t);q.make();e.innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true});var s=e.firstChild;s.style.width='100%';s.style.height='100%';s.style.display='block'});setTimeout(function(){window.print()},800)">
   ${pages}</body></html>`;
   const w = window.open('', '_blank'); w.document.open(); w.document.write(html); w.document.close();
 }
