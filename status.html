@@ -30,14 +30,13 @@ button{padding:10px 16px;border:0;border-radius:10px;background:#059669;color:#f
   <header><b>PT. HANWA STEEL SERVICE INDONESIA</b><span>Status Memo Pengambilan</span></header>
   <div class="card" id="card"><div class="msg">Memuat data memo...</div></div>
   <form id="f"><input id="q" placeholder="Masukkan No. Memo, mis. MP-2026-12-001" autocomplete="off"><button type="submit">Cari</button></form>
-  <p class="foot"><a id="adm" href="#">Validasi memo (khusus staf HSSI)</a></p>
+  <p class="foot">Halaman ini hanya untuk melihat status memo.</p>
 </div>
 <script>
 window.addEventListener('error', e => { const c = document.getElementById('card'); if (c) c.textContent = 'Terjadi kesalahan skrip: ' + e.message; });
-// 1) URL Web App GAS (sama dengan yang dipakai aplikasi utama)
+// URL Web App GAS (sama dengan yang dipakai aplikasi utama)
 const API_URL = "https://script.google.com/macros/s/AKfycbwJmq2-PnF5Mo6JSORlj7jiR8FH-HT71r0H5WbbfMBmjzfn6njn3D_R6RBtd43UHGfigg/exec";
-// 2) Alamat aplikasi utama (untuk tautan "Validasi memo" khusus staf HSSI)
-const APP_URL = "https://memopalet.sopari.my.id/";
+
 const $ = id => document.getElementById(id);
 const fmt = s => { const p = String(s || '').split(' ')[0].split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : (s || '-'); };
 function row(dl, k, v) { const r = document.createElement('div'); r.className = 'r'; const a = document.createElement('dt'); a.textContent = k; const b = document.createElement('dd'); b.textContent = (v === undefined || v === null || v === '' ? '-' : v); r.append(a, b); dl.append(r); }
@@ -60,9 +59,8 @@ function show(cls, title, sub, memo) {
 }
 function load(id) {
   id = (id || '').trim().toUpperCase(); $('q').value = id;
-  $('adm').href = APP_URL + '#memo=' + encodeURIComponent(id);
   if (/PASTE_URL/.test(API_URL)) return show('err', 'Pengaturan belum lengkap', 'API_URL di file ini belum diisi dengan URL Web App GAS.');
-  if (!id) return show('err', 'No. Memo kosong', 'Scan QR di Lembar 2 atau ketik No. Memo di bawah.');
+  if (!id) return show('err', 'No. Memo kosong', 'Scan QR pada memo atau ketik No. Memo di bawah.');
   $('card').innerHTML = '<div class="msg">Memuat data memo...</div>';
   const tm = setTimeout(() => show('err', 'Server lambat merespons', 'Tunggu sebentar atau muat ulang halaman.'), 20000);
   fetch(API_URL + '?action=getMemo&id=' + encodeURIComponent(id) + '&v=' + Date.now()).then(r => r.json()).then(res => {
