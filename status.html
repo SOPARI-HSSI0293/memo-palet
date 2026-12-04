@@ -47,7 +47,7 @@ function show(cls, title, sub, memo) {
   if (sub) { const p = document.createElement('p'); p.textContent = sub; st.append(p); }
   card.append(st);
   if (!memo) return;
-  const cu = memo.CUSTOMER || '', item = /mory/i.test(cu) ? 'Separator' : /mahakarya/i.test(cu) ? 'Box' : 'Pallet';
+  const cu = memo.CUSTOMER || '', item = /mory|denapella/i.test(cu) ? 'Separator' : /mahakarya/i.test(cu) ? 'Box' : 'Pallet';
   const dl = document.createElement('dl');
   row(dl, 'No. Memo', memo['ID Memo']); row(dl, 'Tanggal Memo', fmt(memo.DATE)); row(dl, 'Customer', cu);
   row(dl, 'Trucking Company', memo.TRUCKING_COMPANY); row(dl, 'Driver', memo.DRIVER); row(dl, 'Truck No', memo.TRUCK_NO);
@@ -66,7 +66,7 @@ function load(id) {
   fetch(API_URL + '?action=getMemo&id=' + encodeURIComponent(id) + '&v=' + Date.now()).then(r => r.json()).then(res => {
     clearTimeout(tm);
     if (res.status !== 'success') return show('err', 'Tidak ditemukan', res.message);
-    const m = res.data, cu = m.CUSTOMER || '', item = /mory/i.test(cu) ? 'Separator' : /mahakarya/i.test(cu) ? 'Box' : 'Pallet';
+    const m = res.data, cu = m.CUSTOMER || '', item = /mory|denapella/i.test(cu) ? 'Separator' : /mahakarya/i.test(cu) ? 'Box' : 'Pallet';
     if (m.STATUS !== 'Completed') show('open', 'OPEN', 'Memo belum divalidasi HSSI.', m);
     else if (m.HASIL === 'Bawa Palet') show('bawa', 'COMPLETED', 'Validasi OK - Bawa ' + item, m);
     else show('tidak', 'COMPLETED', 'Validasi OK - Tidak Bawa ' + item, m);
