@@ -134,7 +134,7 @@ table.dataTable tbody td{padding:.5rem .75rem!important;color:#475569}
 <script>
 // GANTI DENGAN URL WEB APP GAS ANDA
 const API_URL = "https://script.google.com/macros/s/AKfycbwJmq2-PnF5Mo6JSORlj7jiR8FH-HT71r0H5WbbfMBmjzfn6njn3D_R6RBtd43UHGfigg/exec";
-const SCAN_URL = "https://scancekmemo.sopari.my.id/";   // halaman cek status yang dibuka dari QR Lembar 2
+const SCAN_URL = "https://memopalet.sopari.my.id/status.html";   // halaman cek status (hanya lihat) yang dibuka dari QR
 const SIZES = ["522.6 X 2395","507.6 X 2681","507.6 X 2865","522.6 X 3005","557.6 X 3225","557.6 X 3725","522.6 X 3185","522.6 X 2865","613.6 X 3850.6","613.0 X 4010.6","613.6 X 3506","613.6 X 3746","739 X 1774","739 X 1968"];
 const DRIVERS = [
   ['BEDI','B 9645 FYZ','SJ TRANS'], ['IMAD','B 9137 FIU','SJ TRANS'], ['ROSID','B 9598 FYZ','SJ TRANS'],
@@ -228,7 +228,7 @@ function load() {
     if (res.status !== 'success') return Swal.fire('Error Backend', res.message, 'error');
     DB = res.data.map(r => ({id:r['ID Memo'], date:r.DATE, customer:r.CUSTOMER, truckco:r.TRUCKING_COMPANY, driver:r.DRIVER, truck:r.TRUCK_NO,
       status:r.STATUS || 'Open', hasil:r.HASIL || '', remarks:r.REMARKS || '', vat:r.VALIDATED_AT || ''}));
-    renderTables(); calc(); refreshLists(); fillAnaOptions(); anaCalc(); openDeepLink();
+    renderTables(); calc(); refreshLists(); fillAnaOptions(); anaCalc();
   }).catch(fail);
 }
 
@@ -414,16 +414,7 @@ function delTpl(id) {
   });
 }
 
-// ===== CETAK (2 lembar: Lembar 1 untuk Customer, Lembar 2 Bukti Return ke HSSI) =====
-let DEEP_ID = (location.hash.match(/memo=([^&]+)/) || [])[1] || null;
-function openDeepLink() {   // dibuka dari QR di Lembar Return: langsung ke validasi memo
-  if (!DEEP_ID) return; const id = decodeURIComponent(DEEP_ID); DEEP_ID = null;
-  history.replaceState(null, '', location.pathname + location.search);
-  const r = DB.find(x => x.id === id);
-  if (!r) return Swal.fire('Tidak Ditemukan', 'Memo ' + id + ' tidak ada di database.', 'warning');
-  if (r.status !== 'Completed') return validateMemo(id);
-  Swal.fire({icon:'info', title:id, html:'Sudah divalidasi: <b>' + esc(r.hasil) + '</b><br>' + esc(r.vat) + '<br><span class="text-slate-500">' + esc(r.remarks) + '</span>'});
-}
+// ===== CETAK (1 lembar A4) =====
 function printMemo(id) {
   const r = DB.find(x => x.id === id); if (!r) return Swal.fire('Error', 'Data tidak ditemukan.', 'error');
   buildMemo(r);
@@ -448,7 +439,7 @@ function buildMemo(r) {
   // ---- 1 lembar: surat kuasa + skid guide + tabel bukti + kotak tanda tangan ----
   const skid = noSkid ? '' : `<img src="${SKID_URI}" style="display:block;width:${sharp ? 66 : 72}%;margin:4px auto 0">`;
   const rows = SIZES.concat(['']).map((s, i) => `<tr><td class="c">${s ? i + 1 : ''}</td><td>${s}</td>${'<td></td>'.repeat(14)}<td></td><td class="k"></td></tr>`).join('');
-  const nRows = noSkid ? 8 : 5, rh = noSkid ? 32 : 30, nNote = noSkid ? 4 : 2;
+  const nRows = noSkid ? 6 : 3, rh = noSkid ? 32 : 30, nNote = noSkid ? 4 : 2;
   const tbl = sharp ? `<table class="dt"><tr><th colspan="18" class="tt">DATA RETURN PALLET DARI SHARP</th></tr>
       <tr><th>NO</th><th>SIZE</th><th colspan="14">ISI NOMER PALLET BERDASARKAN SIZE</th><th>QTY</th><th>KETERANGAN</th></tr>${rows}
       <tr><td colspan="16" style="text-align:right;font-weight:bold">TOTAL</td><td></td><td></td></tr></table>
@@ -461,7 +452,7 @@ function buildMemo(r) {
   const sign = `<div class="sh">Lengkapi Tanda tangan dan Nama</div>
     <div class="sg2"><table class="s3"><tr><th>PIC Customer</th><th>Driver</th><th>PIC HSSI</th></tr><tr><td></td><td></td><td class="cap">(penerima memo)</td></tr></table>
     <table class="s1"><tr><th>Validasi</th></tr><tr><td class="cap">(input system)</td></tr></table></div>`;
-  const sheet = `<div class="pg rt">${wm}<div class="mid">${esc(r.id)}</div><div class="hw">${title}
+  const sheet = `<div class="pg rt${sharp ? '' : ' lo'}">${wm}<div class="mid">${esc(r.id)}</div><div class="hw">${title}
     <div class="hd"><table><tr><td class="l">Tanggal</td><td class="s">:</td><td><b>${esc(fmtDate(r.date))}</b></td></tr>
       <tr><td class="l">Kepada</td><td class="s">:</td><td>Staff Warehousing ${esc(cu)}</td></tr></table></div>${qr(statusLink, 92)}</div>
     ${body}
@@ -493,7 +484,8 @@ function buildMemo(r) {
   /* tata letak padat agar skid guide + tabel + tanda tangan muat 1 halaman */
   .rt p{font-size:10pt;line-height:1.3;margin:3px 0}.rt h2{margin:0 0 10px}.rt .hw{margin-top:18px}.rt .tr{margin:4px 0}.rt .tr th,.rt .tr td{padding:3px 8px}
   .rt .dt td,.rt .dt th{height:17px}.rt .gt td,.rt .gt th{height:24px}
-  .cl2{text-align:right;margin:6px 40px 0 0!important;line-height:1.25}</style></head>
+  .cl2{text-align:right;margin:6px 40px 0 0!important;line-height:1.25}
+  .lo p{margin:6px 0;line-height:1.45}.lo h2{margin-bottom:16px}.lo .tr{margin:8px 0}.lo .cl2{margin-top:12px!important;line-height:1.3}.lo .hw{margin-top:20px}</style></head>
   <body onload="document.querySelectorAll('.qrc').forEach(function(e){var q=qrcode(0,'M');q.addData(e.dataset.t);q.make();e.innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true});var s=e.firstChild;s.style.width='100%';s.style.height='100%';s.style.display='block'});setTimeout(function(){window.print()},800)">
   ${sheet}</body></html>`;
   const w = window.open('', '_blank'); w.document.open(); w.document.write(html); w.document.close();
